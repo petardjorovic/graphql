@@ -1,35 +1,30 @@
 const products = require('../data/product');
+const Product = require('../database/models/product');
 
 const resolvers = {
     Query: {
-        products: () => products,
-        product: (_, {id}) => products.find(product => product.id === id)
+        products: async () => await Product.find(),
+        product: async (_, {id}) => await Product.findById(id)
     },
     Mutation: {
-        createProduct: (_, {title, category, price, inStock}) => {
-            const newlyCreatedProduct = {
-                id: (products.length + 1).toString(),
+        createProduct: async (_, {title, category, price, inStock}) => {
+            const newlyCreatedProduct = new Product({
                 title,
                 category,
                 price,
                 inStock
-            };
-            products.push(newlyCreatedProduct);
-            return newlyCreatedProduct;
-        },
-        updateProduct: (_, {id, ...updatedProduct}) => {
-            const index = products.findIndex(product => product.id === id);
-            if (index === -1) return null;
-
-            products[index] = {...products[index], ...updatedProduct};
-            return products[index];
-        },
-        deleteProduct: (_,{id}) => {
-            const index = products.findIndex(product => product.id === id);
-            if (index === -1) return false;
+            });
             
-            products.splice(index, 1);
-            return true;
+            return await newlyCreatedProduct.save();
+        },
+        updateProduct: async (_, {id, ...updatedProduct}) => {
+            return await Product.findByIdAndUpdate(id, updatedProduct, {new: true});
+
+        },
+        deleteProduct: async (_,{id}) => {
+            const deleted = await Product.findByIdAndDelete(id);
+
+            return !!deleted;
         }
     }
 }
